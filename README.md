@@ -175,6 +175,16 @@ heights. Earlier snapshots keep their heights, and input arrays are copied. Regi
 clearance all use the same snapshot; callers publish it with their camera state.
 Each moving plane currently copies eight bytes per sector plus a world object.
 
+`World.WithFloorTexture(sector, texture)` returns a new sealed world with one
+sector's floor surface replaced. It copies sector records and shares geometry,
+partition data and both moving-plane snapshots. Previous worlds retain their
+materials; subsequent floor, ceiling and wall replacements preserve the new
+surface. NIL clears the optional texture for a plain-color floor. Unsealed or
+unsectored worlds, invalid sector indices and unsealed textures return NIL.
+SectorSmoke checks validation, plane/BSP/collision composition, clearing and
+rendered pixels from old and new snapshots. Games own model-sector selection,
+surface names, sector effects and the time at which a replacement occurs.
+
 `World.WithWallTexture(index, part, texture)` replaces one directed wall's
 middle, upper or lower material in a new sealed sector world. Use
 `MiddleTexture`, `UpperTexture` or `LowerTexture` for the part, and the zero-based

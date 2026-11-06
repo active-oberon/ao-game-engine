@@ -207,6 +207,24 @@ TYPE
 			RETURN snapshot
 		END WithFloors;
 
+		(* WithFloorTexture replaces a sector surface while retaining plane motion and sealed geometry. *)
+		PROCEDURE WithFloorTexture*(sector: SIGNED32; texture: GameMaterials.Texture): World;
+		VAR snapshot: World;
+			i: SIGNED32;
+		BEGIN
+			IF ~sealed OR (sectors = NIL) OR (sector < 0) OR (sector >= LEN(sectors^)) OR
+				((texture # NIL) & ~texture.sealed) THEN
+				RETURN NIL
+			END;
+			snapshot := CopyGeometry();
+			NEW(snapshot.sectors, LEN(sectors^));
+			FOR i := 0 TO SIGNED32(LEN(sectors^)) - 1 DO
+				snapshot.sectors[i] := sectors[i]
+			END;
+			snapshot.sectors[sector].floorTexture := texture;
+			RETURN snapshot
+		END WithFloorTexture;
+
 		(* WithWallTexture copies wall materials while preserving geometry and earlier render snapshots. *)
 		PROCEDURE WithWallTexture*(index, part: SIGNED32; texture: GameMaterials.Texture): World;
 		VAR snapshot: World;
