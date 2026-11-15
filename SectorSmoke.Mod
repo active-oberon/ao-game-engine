@@ -490,7 +490,13 @@ BEGIN
 	ASSERT(hit.upper = second);
 	ASSERT(world.CastSector(0, 1, 0, 1, 0, 0, distance, hit));
 	ASSERT((hit.upper = first) & (hit.lower = first));
-	ASSERT((world.Region(0).floor = 0) & (world.Region(0).ceiling = 3))
+	ASSERT((world.Region(0).floor = 0) & (world.Region(0).ceiling = 3));
+	hit := changed.WallAt(1);
+	ASSERT((hit.upper = second) & (hit.lower = second));
+	ASSERT((hit.upperAnchor = 3.25) & (hit.lowerAnchor = 1.25));
+	hit.lower := first;
+	ASSERT(changed.WallAt(1).lower = second);
+	ASSERT(world.WallAt(1).lower = first)
 END WallTextures;
 
 PROCEDURE {TEST} FloorTextures*;

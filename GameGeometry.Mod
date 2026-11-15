@@ -343,6 +343,40 @@ TYPE
 			sealed := TRUE
 		END Seal;
 
+		(* WallAt resolves current plane anchors in a copied wall without exposing mutable snapshot storage. *)
+		PROCEDURE WallAt*(index: SIGNED32): Wall;
+		VAR hit: Wall;
+			shift: FLOAT64;
+		BEGIN
+			ASSERT(sealed & (index >= 0) & (index < count));
+			hit := walls[index];
+			IF ceilings # NIL THEN
+				shift := Ceiling(hit.sector) - sectors[hit.sector].ceiling;
+				hit.top := hit.top + shift;
+				IF hit.middleFromFloor THEN
+					hit.vOffset := hit.vOffset - shift * hit.vScale
+				END;
+				IF hit.lowerFromCeiling THEN
+					hit.lowerAnchor := hit.lowerAnchor + shift
+				END;
+				IF hit.upperFromNeighbor & (hit.neighbor >= 0) THEN
+					shift := Ceiling(hit.neighbor) - sectors[hit.neighbor].ceiling
+				END;
+				hit.upperAnchor := hit.upperAnchor + shift
+			END;
+			IF floors # NIL THEN
+				shift := Floor(hit.sector) - sectors[hit.sector].floor;
+				hit.bottom := hit.bottom + shift;
+				IF hit.middleFromFloor & (hit.neighbor < 0) THEN
+					hit.vOffset := hit.vOffset + shift * hit.vScale
+				END;
+				IF ~hit.lowerFromCeiling & (hit.neighbor >= 0) THEN
+					hit.lowerAnchor := hit.lowerAnchor + Floor(hit.neighbor) - sectors[hit.neighbor].floor
+				END
+			END;
+			RETURN hit
+		END WallAt;
+
 		PROCEDURE Count*(): SIGNED32;
 		BEGIN
 			RETURN count
@@ -442,7 +476,7 @@ TYPE
 		PROCEDURE CastSector*(sector: SIGNED32; x, y, dx, dy, near: FLOAT64;
 			VAR distance: FLOAT64; VAR hit: Wall): BOOLEAN;
 		VAR i: SIGNED32;
-			sx, sy, qx, qy, denominator, t, u, shift: FLOAT64;
+			sx, sy, qx, qy, denominator, t, u: FLOAT64;
 			found: BOOLEAN;
 		BEGIN
 			ASSERT(sealed);
@@ -466,31 +500,7 @@ TYPE
 					u := (qx * dy - qy * dx) / denominator;
 					IF (t > near + 0.000001) & (t < distance) & (u >= 0) & (u <= 1) THEN
 						distance := t;
-						hit := walls[i];
-						IF ceilings # NIL THEN
-							shift := Ceiling(hit.sector) - sectors[hit.sector].ceiling;
-							hit.top := hit.top + shift;
-							IF hit.middleFromFloor THEN
-								hit.vOffset := hit.vOffset - shift * hit.vScale
-							END;
-							IF hit.lowerFromCeiling THEN
-								hit.lowerAnchor := hit.lowerAnchor + shift
-							END;
-							IF hit.upperFromNeighbor & (hit.neighbor >= 0) THEN
-								shift := Ceiling(hit.neighbor) - sectors[hit.neighbor].ceiling
-							END;
-							hit.upperAnchor := hit.upperAnchor + shift
-						END;
-						IF floors # NIL THEN
-							shift := Floor(hit.sector) - sectors[hit.sector].floor;
-							hit.bottom := hit.bottom + shift;
-							IF hit.middleFromFloor & (hit.neighbor < 0) THEN
-								hit.vOffset := hit.vOffset + shift * hit.vScale
-							END;
-							IF ~hit.lowerFromCeiling & (hit.neighbor >= 0) THEN
-								hit.lowerAnchor := hit.lowerAnchor + Floor(hit.neighbor) - sectors[hit.neighbor].floor
-							END
-						END;
+						hit := WallAt(i);
 						found := TRUE
 					END
 				END;

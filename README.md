@@ -196,6 +196,13 @@ wall records only when called; games retain switch rules and button timing.
 SectorSmoke covers validation, dimensions, pegging, snapshot preservation and
 composition with moving floors/ceilings.
 
+`World.WallAt(index)` returns a copied directed wall by insertion index from
+a sealed world. It resolves the current floor/ceiling heights and material
+anchors exactly as ray hits do, and exposes current sealed materials for
+game-owned rules. Editing the returned record cannot change the snapshot.
+Invalid indices or an unsealed world fail an assertion. SectorSmoke checks
+material replacement, moving-plane composition and record independence.
+
 `World.TraceRay(x, y, dx, dy, eye, slope, range)` clips a sloped center ray to
 solid boundaries, sector floors/ceilings and two-sided opening heights. x/y use
 the supplied direction times the ray parameter; z is eye plus slope times that
