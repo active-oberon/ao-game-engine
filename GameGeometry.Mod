@@ -44,6 +44,7 @@ TYPE
 		heads, next, leaves: POINTER TO ARRAY OF SIGNED32;
 		partitions: POINTER TO ARRAY OF Partition;
 		ceilings, floors: POINTER TO ARRAY OF FLOAT64;
+		lights: POINTER TO ARRAY OF SIGNED32;
 		minX, minY, maxX, maxY: FLOAT64;
 		count: SIGNED32;
 		sealed: BOOLEAN;
@@ -58,6 +59,7 @@ TYPE
 			leaves := NIL;
 			ceilings := NIL;
 			floors := NIL;
+			lights := NIL;
 			count := 0;
 			sealed := FALSE
 		END Init;
@@ -161,6 +163,9 @@ TYPE
 			region := sectors[index];
 			region.ceiling := Ceiling(index);
 			region.floor := Floor(index);
+			IF lights # NIL THEN
+				region.light := lights[index]
+			END;
 			RETURN region
 		END Region;
 
@@ -206,6 +211,27 @@ TYPE
 			END;
 			RETURN snapshot
 		END WithFloors;
+
+		(* WithLights copies sector light levels, which also shade each sector's walls, without touching geometry. *)
+		PROCEDURE WithLights*(CONST levels: ARRAY OF SIGNED32): World;
+		VAR snapshot: World;
+			i: SIGNED32;
+		BEGIN
+			IF ~sealed OR (sectors = NIL) OR (LEN(levels) # LEN(sectors^)) THEN
+				RETURN NIL
+			END;
+			FOR i := 0 TO SIGNED32(LEN(levels)) - 1 DO
+				IF (levels[i] < 0) OR (levels[i] > 255) THEN
+					RETURN NIL
+				END
+			END;
+			snapshot := CopyGeometry();
+			NEW(snapshot.lights, LEN(levels));
+			FOR i := 0 TO SIGNED32(LEN(levels)) - 1 DO
+				snapshot.lights[i] := levels[i]
+			END;
+			RETURN snapshot
+		END WithLights;
 
 		(* WithFloorTexture replaces a sector surface while retaining plane motion and sealed geometry. *)
 		PROCEDURE WithFloorTexture*(sector: SIGNED32; texture: GameMaterials.Texture): World;
@@ -280,6 +306,7 @@ TYPE
 			snapshot.count := count;
 			snapshot.ceilings := ceilings;
 			snapshot.floors := floors;
+			snapshot.lights := lights;
 			snapshot.sealed := TRUE;
 			RETURN snapshot
 		END CopyGeometry;
@@ -350,6 +377,9 @@ TYPE
 		BEGIN
 			ASSERT(sealed & (index >= 0) & (index < count));
 			hit := walls[index];
+			IF lights # NIL THEN
+				hit.light := lights[hit.sector]
+			END;
 			IF ceilings # NIL THEN
 				shift := Ceiling(hit.sector) - sectors[hit.sector].ceiling;
 				hit.top := hit.top + shift;

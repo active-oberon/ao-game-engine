@@ -504,7 +504,8 @@ VAR world, moved, changed, cleared: GameGeometry.World;
 	regions: ARRAY 2 OF GameGeometry.Sector;
 	floors, ceilings: ARRAY 2 OF FLOAT64;
 	nodes: ARRAY 1 OF GameGeometry.Partition;
-	leaves: ARRAY 2 OF SIGNED32;
+	leaves, levels: ARRAY 2 OF SIGNED32;
+	lit: GameGeometry.World;
 	first, second: GameMaterials.Texture;
 	frame: GameSurface.Frame;
 	pixel: SIGNED32;
@@ -567,7 +568,20 @@ BEGIN
 	changed := changed.WithCeilings(ceilings);
 	ASSERT(changed.Region(0).floorTexture = second);
 	ASSERT((world.Region(0).floorTexture = first) & (world.Region(0).floor = 0));
-	ASSERT(moved.Region(0).floorTexture = first)
+	ASSERT(moved.Region(0).floorTexture = first);
+	levels[0] := 256;
+	levels[1] := 96;
+	ASSERT(changed.WithLights(levels) = NIL);
+	levels[0] := 0;
+	lit := changed.WithLights(levels);
+	ASSERT((lit.Region(0).light = 0) & (lit.Region(1).light = 96));
+	ASSERT((lit.Region(0).floor = 0.25) & (lit.Region(0).floorTexture = second));
+	ASSERT((lit.WallAt(0).light = 0) & (lit.WallAt(3).light = 96));
+	ASSERT((changed.Region(0).light = 255) & (changed.WallAt(0).light = 255));
+	lit := lit.WithFloors(floors);
+	ASSERT(lit.Region(1).light = 96);
+	GameRenderer.Render(lit.WithLights(levels), frame, -2, 0, 0, 0.89);
+	ASSERT(frame.Pixel(16, 19) = 0)
 END FloorTextures;
 
 PROCEDURE Do*;
