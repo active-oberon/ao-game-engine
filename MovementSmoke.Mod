@@ -1,6 +1,6 @@
 MODULE MovementSmoke;
 
-IMPORT GameGeometry;
+IMPORT SYSTEM, GameGeometry;
 
 TYPE Recorder = OBJECT
 VAR x, y: FLOAT64;
@@ -145,6 +145,92 @@ BEGIN
 	ASSERT((x <= -0.25) & (feet = 0))
 END WalkingFollowsFloor;
 
+(* Fly moves a flyer of radius 0.25 and height 1 hovering at feet 1 from (-2, 0) by (4, 1). *)
+PROCEDURE Fly(floor, ceiling: FLOAT64; blocking: BOOLEAN; VAR x, y: FLOAT64);
+VAR world: GameGeometry.World;
+	recorder: Recorder;
+BEGIN
+	world := Split(floor, ceiling, blocking);
+	x := -2;
+	y := 0;
+	NEW(recorder, x, y);
+	ASSERT(world.FlyObserved(x, y, 1, 4, 1, 0.25, 1, NIL, recorder.Changed));
+	ASSERT((recorder.x = x) & (recorder.y = y) & (recorder.count > 0));
+	ASSERT(ABS(y - 1) < 0.000001)
+END Fly;
+
+PROCEDURE Crosses(floor, ceiling: FLOAT64);
+VAR x, y: FLOAT64;
+BEGIN
+	Fly(floor, ceiling, FALSE, x, y);
+	ASSERT(ABS(x - 2) < 0.000001)
+END Crosses;
+
+PROCEDURE Blocked(floor, ceiling: FLOAT64; blocking: BOOLEAN);
+VAR x, y: FLOAT64;
+BEGIN
+	Fly(floor, ceiling, blocking, x, y);
+	ASSERT((x > -0.5) & (x <= -0.25))
+END Blocked;
+
+PROCEDURE {TEST} FlightClearance*;
+BEGIN
+	Crosses(-3, 4);
+	Crosses(0.5, 4);
+	Crosses(1, 2);
+	Blocked(1.5, 4, FALSE);
+	Blocked(0, 1.5, FALSE);
+	Blocked(0, 4, TRUE)
+END FlightClearance;
+
+PROCEDURE {TEST} FlightObstacles*;
+VAR world: GameGeometry.World;
+	recorder: Recorder;
+	x, y: FLOAT64;
+BEGIN
+	world := Split(-3, 4, FALSE);
+	x := 3;
+	y := 0;
+	ASSERT(world.FlyObserved(x, y, 1, 4, 0, 0.25, 1, NIL, NIL));
+	ASSERT((x > 3.5) & (x <= 3.75));
+	x := -2;
+	NEW(recorder, x, y);
+	ASSERT(world.FlyObserved(x, y, 1, 1, 1, 0.25, 1, BlockY, recorder.Changed));
+	ASSERT((ABS(x + 1) < 0.000001) & (y = 0));
+	ASSERT((recorder.x = x) & (recorder.y = y) & (recorder.count > 0))
+END FlightObstacles;
+
+PROCEDURE Rejects(x, y, feet, dx, dy: FLOAT64);
+VAR world: GameGeometry.World;
+	recorder: Recorder;
+	px, py: FLOAT64;
+BEGIN
+	world := Split(-3, 4, FALSE);
+	px := x;
+	py := y;
+	NEW(recorder, x, y);
+	ASSERT(~world.FlyObserved(px, py, feet, dx, dy, 0.25, 1, NIL, recorder.Changed));
+	ASSERT(recorder.count = 0);
+	ASSERT((px = x) OR (x # x));
+	ASSERT((py = y) OR (y # y))
+END Rejects;
+
+PROCEDURE {TEST} InvalidFlight*;
+VAR nan: FLOAT64;
+BEGIN
+	nan := SYSTEM.VAL(FLOAT64, 07FF8000000000000H);
+	ASSERT(nan # nan);
+	Rejects(nan, 0, 1, 1, 0);
+	Rejects(-2, nan, 1, 1, 0);
+	Rejects(-2, 0, nan, 1, 0);
+	Rejects(-2, 0, 1, nan, 0);
+	Rejects(-2, 0, 1, 0, nan);
+	Rejects(2000000, 0, 1, 1, 0);
+	Rejects(-2, 0, 1, 1000, 0);
+	Rejects(-2, 0, -0.5, 1, 0);
+	Rejects(-3.9, 0, 1, 1, 0)
+END InvalidFlight;
+
 PROCEDURE {TEST} FiniteCrossings*;
 VAR wall: GameGeometry.Wall;
 	fraction: FLOAT64;
@@ -169,6 +255,9 @@ PROCEDURE Do*;
 BEGIN
 	AcceptedMovement;
 	WalkingFollowsFloor;
+	FlightClearance;
+	FlightObstacles;
+	InvalidFlight;
 	FiniteCrossings
 END Do;
 

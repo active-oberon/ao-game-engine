@@ -159,6 +159,10 @@ and invalid requests emit no observations. The callback must return without
 mutating movement/world state; games may queue actions for processing after
 the move. Existing movement entry points use a NIL observer.
 
+`FlyObserved` moves with the same substeps, checks and observations but keeps
+the caller's feet height: it passes over lower floors and is blocked by a floor
+above the feet or a ceiling below feet plus height.
+
 `Crossing` detects a side change through a finite wall segment and returns the
 movement fraction. Collinear, same-side and out-of-segment moves return FALSE
 and preserve the output. Exact boundary positions use a deterministic side

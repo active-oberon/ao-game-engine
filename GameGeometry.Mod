@@ -634,6 +634,13 @@ TYPE
 			RETURN Advance(x, y, feet, dx, dy, radius, height, step, TRUE, check, changed)
 		END MovePlayerObserved;
 
+		(* FlyObserved is MovePlayerObserved at a fixed height: drops pass and any floor above feet blocks. *)
+		PROCEDURE FlyObserved*(VAR x, y: FLOAT64; feet, dx, dy, radius, height: FLOAT64;
+			check: PositionCheck; changed: PositionChanged): BOOLEAN;
+		BEGIN
+			RETURN Advance(x, y, feet, dx, dy, radius, height, 0, FALSE, check, changed)
+		END FlyObserved;
+
 		(* Advance substeps each axis for walking and flying; only a walker's feet follow the floor. *)
 		PROCEDURE Advance(VAR x, y, feet: FLOAT64; dx, dy, radius, height, step: FLOAT64;
 			follow: BOOLEAN; check: PositionCheck; changed: PositionChanged): BOOLEAN;
