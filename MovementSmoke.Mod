@@ -28,6 +28,11 @@ BEGIN
 	RETURN y <= 0
 END BlockY;
 
+PROCEDURE BlockX(x, y, radius: FLOAT64): BOOLEAN;
+BEGIN
+	RETURN x = -2
+END BlockX;
+
 PROCEDURE World(): GameGeometry.World;
 VAR world: GameGeometry.World;
 	regions: ARRAY 1 OF GameGeometry.Sector;
@@ -142,7 +147,17 @@ BEGIN
 	x := -2;
 	feet := 0;
 	ASSERT(world.MovePlayer(x, y, feet, 4, 0, 0.25, 1, 0.375));
-	ASSERT((x <= -0.25) & (feet = 0))
+	ASSERT((x <= -0.25) & (feet = 0));
+	(* Each axis alone must move the feet, so the check rejects the other one. *)
+	world := Split(-3, 4, FALSE);
+	x := -2;
+	feet := 0;
+	ASSERT(world.MovePlayerChecked(x, y, feet, 4, 1, 0.25, 1, 0.375, BlockY));
+	ASSERT((ABS(x - 2) < 0.000001) & (y = 0) & (feet = -3));
+	x := -2;
+	feet := 0.25;
+	ASSERT(world.MovePlayerChecked(x, y, feet, 1, 1, 0.25, 1, 0.375, BlockX));
+	ASSERT((x = -2) & (ABS(y - 1) < 0.000001) & (feet = 0))
 END WalkingFollowsFloor;
 
 (* Fly moves a flyer of radius 0.25 and height 1 hovering at feet 1 from (-2, 0) by (4, 1). *)
@@ -178,6 +193,7 @@ BEGIN
 	Crosses(-3, 4);
 	Crosses(0.5, 4);
 	Crosses(1, 2);
+	Blocked(1.125, 4, FALSE);
 	Blocked(1.5, 4, FALSE);
 	Blocked(0, 1.5, FALSE);
 	Blocked(0, 4, TRUE)
