@@ -86,6 +86,60 @@ BEGIN
 	ASSERT((x = 3.75) & (recorder.count = 0))
 END AcceptedMovement;
 
+(* Split builds two sectors joined by a portal at x = 0; the left one spans floor 0 to ceiling 4. *)
+PROCEDURE Split(floor, ceiling: FLOAT64; blocking: BOOLEAN): GameGeometry.World;
+VAR world: GameGeometry.World;
+	regions: ARRAY 2 OF GameGeometry.Sector;
+	wall: GameGeometry.Wall;
+
+	PROCEDURE Side(sector, neighbor: SIGNED32; ax, ay, bx, by: FLOAT64);
+	BEGIN
+		wall.sector := sector;
+		wall.neighbor := neighbor;
+		wall.blocking := blocking & (neighbor >= 0);
+		wall.ax := ax;
+		wall.ay := ay;
+		wall.bx := bx;
+		wall.by := by;
+		ASSERT(world.Add(wall))
+	END Side;
+
+BEGIN
+	NEW(world, 8);
+	regions[0].ceiling := 4;
+	regions[1].floor := floor;
+	regions[1].ceiling := ceiling;
+	ASSERT(world.SetSectors(regions));
+	wall.texelsPerUnit := 1;
+	Side(0, -1, -4, -4, 0, -4);
+	Side(0, 1, 0, -4, 0, 4);
+	Side(0, -1, 0, 4, -4, 4);
+	Side(0, -1, -4, 4, -4, -4);
+	Side(1, -1, 0, -4, 4, -4);
+	Side(1, -1, 4, -4, 4, 4);
+	Side(1, -1, 4, 4, 0, 4);
+	Side(1, 0, 0, 4, 0, -4);
+	world.Seal;
+	RETURN world
+END Split;
+
+PROCEDURE {TEST} WalkingFollowsFloor*;
+VAR world: GameGeometry.World;
+	x, y, feet: FLOAT64;
+BEGIN
+	world := Split(-3, 4, FALSE);
+	x := -2;
+	y := 0;
+	feet := 0;
+	ASSERT(world.MovePlayer(x, y, feet, 4, 0, 0.25, 1, 0.375));
+	ASSERT((ABS(x - 2) < 0.000001) & (feet = -3));
+	world := Split(0.25, 4, FALSE);
+	x := -2;
+	feet := 0;
+	ASSERT(world.MovePlayer(x, y, feet, 4, 0, 0.25, 1, 0.375));
+	ASSERT((ABS(x - 2) < 0.000001) & (feet = 0.25))
+END WalkingFollowsFloor;
+
 PROCEDURE {TEST} FiniteCrossings*;
 VAR wall: GameGeometry.Wall;
 	fraction: FLOAT64;
@@ -109,6 +163,7 @@ END FiniteCrossings;
 PROCEDURE Do*;
 BEGIN
 	AcceptedMovement;
+	WalkingFollowsFloor;
 	FiniteCrossings
 END Do;
 
