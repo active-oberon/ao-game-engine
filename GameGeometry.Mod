@@ -630,6 +630,13 @@ TYPE
 		(* MovePlayerObserved reports only accepted axis movement so triggers follow sliding rather than a guessed end-to-end path. *)
 		PROCEDURE MovePlayerObserved*(VAR x, y, feet: FLOAT64; dx, dy, radius, height, step: FLOAT64;
 			check: PositionCheck; changed: PositionChanged): BOOLEAN;
+		BEGIN
+			RETURN Advance(x, y, feet, dx, dy, radius, height, step, TRUE, check, changed)
+		END MovePlayerObserved;
+
+		(* Advance substeps each axis for walking and flying; only a walker's feet follow the floor. *)
+		PROCEDURE Advance(VAR x, y, feet: FLOAT64; dx, dy, radius, height, step: FLOAT64;
+			follow: BOOLEAN; check: PositionCheck; changed: PositionChanged): BOOLEAN;
 		VAR i, steps: SIGNED32;
 			length, sx, sy, floor, previous: FLOAT64;
 		BEGIN
@@ -648,7 +655,9 @@ TYPE
 					((check = NIL) OR check(x + sx, y, radius)) THEN
 					previous := x;
 					x := x + sx;
-					feet := floor;
+					IF follow THEN
+						feet := floor
+					END;
 					IF (changed # NIL) & (x # previous) THEN
 						changed(previous, y, x, y)
 					END
@@ -657,14 +666,16 @@ TYPE
 					((check = NIL) OR check(x, y + sy, radius)) THEN
 					previous := y;
 					y := y + sy;
-					feet := floor;
+					IF follow THEN
+						feet := floor
+					END;
 					IF (changed # NIL) & (y # previous) THEN
 						changed(x, previous, x, y)
 					END
 				END
 			END;
 			RETURN TRUE
-		END MovePlayerObserved;
+		END Advance;
 
 		PROCEDURE Free*(x, y, radius: FLOAT64): BOOLEAN;
 		VAR i: SIGNED32;
