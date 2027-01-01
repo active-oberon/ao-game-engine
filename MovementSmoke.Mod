@@ -137,7 +137,12 @@ BEGIN
 	x := -2;
 	feet := 0;
 	ASSERT(world.MovePlayer(x, y, feet, 4, 0, 0.25, 1, 0.375));
-	ASSERT((ABS(x - 2) < 0.000001) & (feet = 0.25))
+	ASSERT((ABS(x - 2) < 0.000001) & (feet = 0.25));
+	world := Split(0.25, 1.125, FALSE);
+	x := -2;
+	feet := 0;
+	ASSERT(world.MovePlayer(x, y, feet, 4, 0, 0.25, 1, 0.375));
+	ASSERT((x <= -0.25) & (feet = 0))
 END WalkingFollowsFloor;
 
 PROCEDURE {TEST} FiniteCrossings*;
